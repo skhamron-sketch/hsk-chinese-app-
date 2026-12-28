@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#007AFF" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="HSK 1-2 中文" />
-  <title>HSK 1-2 ฝึกภาษาจีน</title>
+  <meta name="apple-mobile-web-app-title" content="HSK 1-3 中文" />
+  <title>HSK 1–3 ฝึกภาษาจีน</title>
 
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%23007AFF'/%3E%3Ctext x='64' y='84' font-size='64' text-anchor='middle' fill='white' font-family='sans-serif'%3E%E4%B8%AD%3C/text%3E%3C/svg%3E" />
 
   <style>
     :root {
-      --bg: #F2F2F7; 
+      --bg: #F2F2F7;
       --card: #FFFFFF;
       --text: #1C1C1E;
       --muted: #6C6C70;
@@ -22,6 +22,7 @@
       --border: #E5E5EA;
       --success: #34C759;
       --warning: #FF9500;
+      --danger: #FF3B30;
       --safe-bottom: env(safe-area-inset-bottom, 0px);
     }
 
@@ -42,7 +43,7 @@
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(242, 242, 247, 0.9);
+      background: rgba(242, 242, 247, 0.92);
       backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
       padding: 14px 16px 12px;
@@ -72,6 +73,13 @@
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .pill-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
     }
 
     main {
@@ -96,7 +104,8 @@
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
     }
 
-    .scenario-list {
+    .scenario-list,
+    .level-filter-bar {
       display: flex;
       gap: 8px;
       overflow-x: auto;
@@ -104,23 +113,57 @@
       margin-bottom: 12px;
     }
 
-    .scenario-btn {
+    .scenario-btn,
+    .level-chip {
       flex: 0 0 auto;
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--text);
       border-radius: 999px;
-      padding: 8px 14px;
-      font-size: 13px;
+      padding: 7px 13px;
+      font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
-    .scenario-btn.active {
+    .scenario-btn.active,
+    .level-chip.active {
       background: var(--primary);
       color: #fff;
       border-color: var(--primary);
     }
+
+    .chip-count {
+      font-size: 11px;
+      opacity: 0.85;
+      background: rgba(0, 0, 0, 0.07);
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    .level-chip.active .chip-count {
+      background: rgba(255, 255, 255, 0.25);
+    }
+
+    .level-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .level-badge.hsk1 { background: #E8F8EE; color: #1B7F3C; }
+    .level-badge.hsk2 { background: #E5F1FF; color: #0062CC; }
+    .level-badge.hsk3 { background: #FFF2E0; color: #B25900; }
+    .level-badge.general { background: #F1E8FF; color: #6A2CC9; }
 
     .chat-box {
       display: flex;
@@ -197,6 +240,11 @@
       cursor: pointer;
     }
 
+    .mini-btn.danger {
+      background: #FFECEB;
+      color: var(--danger);
+    }
+
     .tip-box {
       margin-top: 8px;
       background: #FFF8EC;
@@ -270,6 +318,22 @@
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .vocab-toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .vocab-toolbar-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
     }
 
     .vocab-row {
@@ -277,7 +341,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 10px 0;
+      padding: 11px 0;
       border-bottom: 1px solid var(--border);
     }
 
@@ -291,7 +355,7 @@
     }
 
     .flashcard {
-      min-height: 210px;
+      min-height: 220px;
       background: var(--card);
       border-radius: 20px;
       padding: 24px;
@@ -302,6 +366,7 @@
       text-align: center;
       box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
       cursor: pointer;
+      position: relative;
     }
 
     .flashcard .hanzi {
@@ -345,12 +410,91 @@
       color: var(--muted);
       margin-top: 6px;
     }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--card);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22);
+    }
+
+    .field-group {
+      margin-bottom: 12px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(86px + var(--safe-bottom));
+      transform: translateX(-50%) translateY(12px);
+      background: rgba(28, 28, 30, 0.92);
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 80;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    code.sample-csv {
+      display: block;
+      background: #F4F4F8;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 12px;
+      overflow-x: auto;
+      white-space: pre;
+      margin-top: 8px;
+    }
   </style>
 </head>
 <body>
   <header>
     <div>
-      <h1 class="app-title">HSK 1–2 中文</h1>
+      <h1 class="app-title">HSK 1–3 中文</h1>
       <div class="app-sub" id="headerSub">โหมดฝึกสนทนาประจำวัน</div>
     </div>
     <button class="pill-btn" id="toggleMetaBtn" onclick="toggleMeta()">ซ่อนพินอิน/แปล</button>
@@ -379,7 +523,7 @@
       <div class="card">
         <label style="font-weight:700; display:block; margin-bottom:8px;">วางประโยคหรือข้อความภาษาจีน</label>
         <textarea id="analyzeInput" placeholder="เช่น 我想喝一杯热茶，谢谢。"></textarea>
-        <div style="display:flex; gap:8px; margin-top:10px;">
+        <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
           <button class="btn-primary" onclick="analyzeText()">วิเคราะห์ประโยค</button>
           <button class="btn-secondary" onclick="speak(document.getElementById('analyzeInput').value)">ฟังเสียง</button>
         </div>
@@ -388,14 +532,29 @@
       <div id="analyzeResult"></div>
     </section>
 
-    <!-- Tab 3: Flashcard -->
+    <!-- Tab 3: Flashcard / Vocab -->
     <section id="tab-vocab" class="tab-panel">
-      <div class="card" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
-        <div style="display:flex; gap:8px;">
-          <button class="pill-btn" id="modeListBtn" onclick="setVocabMode('list')">รายการคำศัพท์</button>
-          <button class="pill-btn" id="modeCardBtn" onclick="setVocabMode('card')">โหมด Flashcard</button>
+      <div class="card">
+        <div class="vocab-toolbar">
+          <div class="vocab-toolbar-group">
+            <button class="pill-btn active" id="modeListBtn" onclick="setVocabMode('list')">รายการคำศัพท์</button>
+            <button class="pill-btn" id="modeCardBtn" onclick="setVocabMode('card')">โหมด Flashcard</button>
+          </div>
+          <div class="vocab-toolbar-group">
+            <button class="btn-primary" style="padding:7px 12px; font-size:12.5px;" onclick="openAddVocabModal()">+ เพิ่มคำศัพท์</button>
+            <button class="btn-secondary" style="padding:7px 12px; font-size:12.5px;" onclick="document.getElementById('importCsvInput').click()">Import CSV</button>
+            <input type="file" id="importCsvInput" accept=".csv,text/csv" style="display:none;" onchange="importCsv(event)" />
+            <button class="mini-btn" onclick="shuffleVocab()">สุ่มการ์ด</button>
+          </div>
         </div>
-        <button class="mini-btn" onclick="shuffleVocab()">สุ่มการ์ด</button>
+      </div>
+
+      <!-- Category / Level Filter -->
+      <div class="level-filter-bar" id="levelFilterBar"></div>
+
+      <!-- Search Box -->
+      <div class="card" style="padding:10px;">
+        <input type="text" id="vocabSearchInput" placeholder="ค้นหาอักษรจีน, พินอิน หรือความหมาย..." oninput="renderVocab()" />
       </div>
 
       <div id="vocabListView" class="card"></div>
@@ -403,11 +562,13 @@
       <div id="vocabCardView" style="display:none;">
         <div class="flashcard-wrap">
           <div class="flashcard" id="flashcardBox" onclick="flipCard()">
+            <span class="level-badge" id="fcLevel" style="position:absolute; top:14px; right:14px; margin:0;"></span>
             <div class="hanzi" id="fcHanzi">ยังไม่มีคำศัพท์</div>
             <div class="pinyin" id="fcPinyin" style="display:none; margin-top:10px;"></div>
             <div class="thai" id="fcThai" style="display:none; margin-top:6px;"></div>
           </div>
         </div>
+        <div class="status-note" style="text-align:center; margin-bottom:8px;" id="fcProgress"></div>
         <div style="display:flex; gap:8px; justify-content:center;">
           <button class="btn-secondary" onclick="speak(currentCard()?.hanzi || '')">ฟังเสียง</button>
           <button class="btn-primary" onclick="nextCard()">การ์ดถัดไป</button>
@@ -435,15 +596,57 @@
       </div>
 
       <div class="card">
-        <h3 style="margin-top:0;">สำรองข้อมูลคลังศัพท์ (JSON)</h3>
+        <h3 style="margin-top:0;">สำรองข้อมูลคลังศัพท์ (JSON / CSV)</h3>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn-secondary" onclick="exportVocab()">Export JSON</button>
-          <button class="btn-secondary" onclick="document.getElementById('importFile').click()">Import JSON</button>
-          <input type="file" id="importFile" accept="application/json" style="display:none;" onchange="importVocab(event)" />
+          <button class="btn-secondary" onclick="exportVocabJson()">Export JSON</button>
+          <button class="btn-secondary" onclick="document.getElementById('importJsonFile').click()">Import JSON</button>
+          <input type="file" id="importJsonFile" accept="application/json" style="display:none;" onchange="importVocabJson(event)" />
+          <button class="btn-secondary" onclick="downloadCsvTemplate()">ดาวน์โหลดตัวอย่าง CSV</button>
         </div>
+        <div class="status-note">รูปแบบ CSV ที่รองรับ (มีหรือไม่มีแถวหัวตารางก็ได้):</div>
+        <code class="sample-csv">hanzi,pinyin,thai,level
+你好,nǐ hǎo,สวัสดี,HSK 1
+谢谢,xièxie,ขอบคุณ,HSK 1
+咖啡,kāfēi,กาแฟ,คำศัพท์ทั่วไป</code>
       </div>
     </section>
   </main>
+
+  <!-- Modal: Add Vocabulary -->
+  <div class="modal-backdrop" id="addVocabModal" onclick="handleBackdropClick(event)">
+    <div class="modal-card">
+      <h3 style="margin:0 0 12px;">เพิ่มคำศัพท์ใหม่</h3>
+      <form id="addVocabForm" onsubmit="submitAddVocab(event)">
+        <div class="field-group">
+          <label class="field-label" for="newHanzi">อักษรจีน *</label>
+          <input type="text" id="newHanzi" required placeholder="เช่น 机场" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="newPinyin">พินอิน *</label>
+          <input type="text" id="newPinyin" required placeholder="เช่น jīchǎng" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="newThai">ความหมาย (ภาษาไทย) *</label>
+          <input type="text" id="newThai" required placeholder="เช่น สนามบิน" />
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="newLevel">ระดับ / หมวดหมู่</label>
+          <select id="newLevel">
+            <option value="HSK 1">HSK 1</option>
+            <option value="HSK 2">HSK 2</option>
+            <option value="HSK 3">HSK 3</option>
+            <option value="คำศัพท์ทั่วไป">คำศัพท์ทั่วไป</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary" onclick="closeAddVocabModal()">ยกเลิก</button>
+          <button type="submit" class="btn-primary">บันทึกคำศัพท์</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
 
   <nav class="nav-bar">
     <button class="nav-btn active" data-tab="chat" onclick="switchTab('chat')">💬<span>สนทนา</span></button>
@@ -453,6 +656,18 @@
   </nav>
 
   <script>
+    const LEVELS = ['ทั้งหมด', 'HSK 1', 'HSK 2', 'HSK 3', 'คำศัพท์ทั่วไป'];
+
+    const DEFAULT_VOCAB = [
+      { hanzi: '你好', pinyin: 'nǐ hǎo', thai: 'สวัสดี', level: 'HSK 1' },
+      { hanzi: '谢谢', pinyin: 'xièxie', thai: 'ขอบคุณ', level: 'HSK 1' },
+      { hanzi: '多少钱', pinyin: 'duōshao qián', thai: 'เท่าไหร่', level: 'HSK 1' },
+      { hanzi: '便宜', pinyin: 'piányi', thai: 'ถูก / ลดราคา', level: 'HSK 2' },
+      { hanzi: '地铁', pinyin: 'dìtiě', thai: 'รถไฟใต้ดิน', level: 'HSK 2' },
+      { hanzi: '环境', pinyin: 'huánjìng', thai: 'สิ่งแวดล้อม / บรรยากาศ', level: 'HSK 3' },
+      { hanzi: '打卡', pinyin: 'dǎkǎ', thai: 'เช็กอินถ่ายรูป', level: 'คำศัพท์ทั่วไป' }
+    ];
+
     const SCENARIOS = [
       { id: 'food', label: 'สั่งอาหาร', opening: { hanzi: '你好！请问你想吃什么还是喝什么？', pinyin: 'Nǐ hǎo! Qǐngwèn nǐ xiǎng chī shénme háishi hē shénme?', thai: 'สวัสดีครับ! อยากทานอะไรหรือดื่มอะไรครับ?' } },
       { id: 'shop', label: 'ซื้อของ/ต่อราคา', opening: { hanzi: '这个多少钱？可以便宜一点吗？', pinyin: 'Zhège duōshao qián? Kěyǐ piányi yīdiǎn ma?', thai: 'อันนี้เท่าไหร่ครับ? ลดหน่อยได้ไหมครับ?' } },
@@ -464,21 +679,39 @@
     const STORAGE = {
       apiKey: 'cn_app_api_key',
       rate: 'cn_app_rate',
-      vocab: 'cn_app_vocab'
+      vocab: 'cn_app_vocab',
+      seeded: 'cn_app_vocab_seeded'
     };
 
     let currentScenario = SCENARIOS[0];
     let chatHistory = [];
     let hideMeta = false;
+    let activeLevel = 'ทั้งหมด';
+    let vocabMode = 'list';
     let cardIndex = 0;
     let cardFlipped = false;
 
     function init() {
       document.getElementById('apiKeyInput').value = localStorage.getItem(STORAGE.apiKey) || '';
       document.getElementById('speechRateInput').value = localStorage.getItem(STORAGE.rate) || '0.7';
+
+      // Seed starter vocabulary only on very first visit so deletions persist
+      if (!localStorage.getItem(STORAGE.seeded)) {
+        saveVocab(DEFAULT_VOCAB);
+        localStorage.setItem(STORAGE.seeded, '1');
+      }
+
       renderScenarios();
       selectScenario(SCENARIOS[0].id);
       renderVocab();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
     }
 
     function switchTab(tab) {
@@ -547,7 +780,7 @@
     async function callGemini(prompt, expectJson = false) {
       const key = localStorage.getItem(STORAGE.apiKey);
       if (!key) throw new Error('กรุณาใส่ Gemini API Key ในแท็บตั้งค่าก่อนครับ');
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
       const body = {
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: expectJson ? { responseMimeType: 'application/json' } : undefined
@@ -574,7 +807,7 @@
 
       try {
         const recent = chatHistory.slice(-6).map(m => `${m.role}: ${m.text || m.hanzi}`).join('\n');
-        const prompt = `คุณเป็นครูสอนภาษาจีนระดับ HSK 1-2 สถานการณ์: ${currentScenario.label}
+        const prompt = `คุณเป็นครูสอนภาษาจีนระดับ HSK 1-3 สถานการณ์: ${currentScenario.label}
 ประวัติสนทนา:
 ${recent}
 ตอบกลับเป็น JSON เท่านั้น: {"hanzi":"...","pinyin":"...","thai":"...","tip":"คำแนะนำสั้นๆ เป็นภาษาไทยหากผู้ใช้พิมพ์ผิดหรือมีคำธรรมชาติกว่า"}`;
@@ -600,7 +833,7 @@ ${recent}
       hintBox.innerHTML = '<span class="status-note">กำลังสร้างคำแนะนำ...</span>';
       try {
         const lastAi = [...chatHistory].reverse().find(m => m.role === 'ai')?.hanzi || currentScenario.opening.hanzi;
-        const prompt = `สำหรับประโยคจีน "${lastAi}" (HSK 1-2) สร้างคำตอบสั้นๆ 3 แบบเป็น JSON array: [{"hanzi":"...","pinyin":"...","thai":"..."}]`;
+        const prompt = `สำหรับประโยคจีน "${lastAi}" (HSK 1-3) สร้างคำตอบสั้นๆ 3 แบบเป็น JSON array: [{"hanzi":"...","pinyin":"...","thai":"..."}]`;
         const raw = await callGemini(prompt, true);
         const hints = JSON.parse(raw);
         hintBox.innerHTML = hints.map(h =>
@@ -624,11 +857,11 @@ ${recent}
       status.textContent = 'กำลังวิเคราะห์...';
 
       try {
-        const prompt = `วิเคราะห์ประโยคภาษาจีนระดับเริ่มต้น: "${text}"
+        const prompt = `วิเคราะห์ประโยคภาษาจีน: "${text}"
 ตอบเป็น JSON เท่านั้น:
 {
   "translation": "คำแปลภาพรวมภาษาไทย",
-  "words": [{"hanzi":"","pinyin":"","thai":""}],
+  "words": [{"hanzi":"","pinyin":"","thai":"","level":"HSK 1 หรือ HSK 2 หรือ HSK 3 หรือ คำศัพท์ทั่วไป"}],
   "grammar": "อธิบายไวยากรณ์สั้นๆ เข้าใจง่าย"
 }`;
         const raw = await callGemini(prompt, true);
@@ -637,15 +870,23 @@ ${recent}
           <div class="card"><strong>1. คำแปลภาพรวม</strong><p style="margin-bottom:0;">${escapeHtml(data.translation || '')}</p></div>
           <div class="card">
             <strong>2. รายการคำศัพท์</strong>
-            ${(data.words || []).map(w => `
-              <div class="vocab-row">
-                <div><strong>${escapeHtml(w.hanzi)}</strong> · <span class="pinyin">${escapeHtml(w.pinyin)}</span><div class="thai">${escapeHtml(w.thai)}</div></div>
-                <div style="display:flex; gap:6px;">
-                  <button class="mini-btn" onclick="speak('${escapeAttr(w.hanzi)}')">🔊</button>
-                  <button class="mini-btn" onclick='addVocab(${JSON.stringify(w.hanzi)}, ${JSON.stringify(w.pinyin)}, ${JSON.stringify(w.thai)})'>+ เก็บศัพท์</button>
+            ${(data.words || []).map(w => {
+              const lvl = normalizeLevel(w.level || 'คำศัพท์ทั่วไป');
+              return `
+                <div class="vocab-row">
+                  <div>
+                    <strong>${escapeHtml(w.hanzi)}</strong>
+                    <span class="level-badge ${levelClass(lvl)}">${escapeHtml(lvl)}</span>
+                    · <span class="pinyin">${escapeHtml(w.pinyin)}</span>
+                    <div class="thai">${escapeHtml(w.thai)}</div>
+                  </div>
+                  <div style="display:flex; gap:6px;">
+                    <button class="mini-btn" onclick="speak('${escapeAttr(w.hanzi)}')">🔊</button>
+                    <button class="mini-btn" onclick='addVocab(${JSON.stringify(w.hanzi)}, ${JSON.stringify(w.pinyin)}, ${JSON.stringify(w.thai)}, ${JSON.stringify(lvl)})'>+ เก็บศัพท์</button>
+                  </div>
                 </div>
-              </div>
-            `).join('')}
+              `;
+            }).join('')}
           </div>
           <div class="card"><strong>3. หลักไวยากรณ์</strong><p style="margin-bottom:0;">${escapeHtml(data.grammar || '')}</p></div>
         `;
@@ -655,9 +896,31 @@ ${recent}
       }
     }
 
+    function normalizeLevel(raw) {
+      const s = String(raw || '').trim().toLowerCase();
+      if (s === 'hsk 1' || s === 'hsk1' || s === '1') return 'HSK 1';
+      if (s === 'hsk 2' || s === 'hsk2' || s === '2') return 'HSK 2';
+      if (s === 'hsk 3' || s === 'hsk3' || s === '3') return 'HSK 3';
+      return 'คำศัพท์ทั่วไป';
+    }
+
+    function levelClass(level) {
+      if (level === 'HSK 1') return 'hsk1';
+      if (level === 'HSK 2') return 'hsk2';
+      if (level === 'HSK 3') return 'hsk3';
+      return 'general';
+    }
+
     function getVocab() {
       try {
-        return JSON.parse(localStorage.getItem(STORAGE.vocab) || '[]');
+        const raw = JSON.parse(localStorage.getItem(STORAGE.vocab) || '[]');
+        if (!Array.isArray(raw)) return [];
+        return raw.map(w => ({
+          hanzi: String(w.hanzi || '').trim(),
+          pinyin: String(w.pinyin || '').trim(),
+          thai: String(w.thai || '').trim(),
+          level: normalizeLevel(w.level)
+        })).filter(w => w.hanzi);
       } catch {
         return [];
       }
@@ -667,81 +930,157 @@ ${recent}
       localStorage.setItem(STORAGE.vocab, JSON.stringify(list));
     }
 
-    function addVocab(hanzi, pinyin, thai) {
+    function addVocab(hanzi, pinyin, thai, level = 'คำศัพท์ทั่วไป', silent = false) {
+      const cleanHanzi = String(hanzi || '').trim();
+      if (!cleanHanzi) return;
+      const cleanLevel = normalizeLevel(level);
       const list = getVocab();
-      if (!list.some(x => x.hanzi === hanzi)) {
-        list.unshift({ hanzi, pinyin, thai });
-        saveVocab(list);
+      const idx = list.findIndex(x => x.hanzi === cleanHanzi);
+      if (idx >= 0) {
+        list[idx] = {
+          hanzi: cleanHanzi,
+          pinyin: String(pinyin || list[idx].pinyin || '').trim(),
+          thai: String(thai || list[idx].thai || '').trim(),
+          level: cleanLevel
+        };
+      } else {
+        list.unshift({
+          hanzi: cleanHanzi,
+          pinyin: String(pinyin || '').trim(),
+          thai: String(thai || '').trim(),
+          level: cleanLevel
+        });
       }
-      alert('เก็บคำศัพท์แล้ว: ' + hanzi);
+      saveVocab(list);
+      renderVocab();
+      if (!silent) showToast(`บันทึกแล้ว: ${cleanHanzi} (${cleanLevel})`);
+    }
+
+    function setLevelFilter(level) {
+      activeLevel = level;
+      cardIndex = 0;
+      cardFlipped = false;
+      renderVocab();
+    }
+
+    function getFilteredVocab() {
+      const q = (document.getElementById('vocabSearchInput')?.value || '').trim().toLowerCase();
+      return getVocab().filter(w => {
+        const matchLevel = activeLevel === 'ทั้งหมด' || w.level === activeLevel;
+        const matchQuery = !q ||
+          w.hanzi.toLowerCase().includes(q) ||
+          w.pinyin.toLowerCase().includes(q) ||
+          w.thai.toLowerCase().includes(q) ||
+          w.level.toLowerCase().includes(q);
+        return matchLevel && matchQuery;
+      });
+    }
+
+    function renderLevelFilterBar(allList) {
+      const bar = document.getElementById('levelFilterBar');
+      bar.innerHTML = LEVELS.map(lvl => {
+        const count = lvl === 'ทั้งหมด'
+          ? allList.length
+          : allList.filter(w => w.level === lvl).length;
+        return `
+          <button class="level-chip ${activeLevel === lvl ? 'active' : ''}" onclick="setLevelFilter('${escapeAttr(lvl)}')">
+            ${escapeHtml(lvl)} <span class="chip-count">${count}</span>
+          </button>
+        `;
+      }).join('');
     }
 
     function renderVocab() {
-      const list = getVocab();
+      const allList = getVocab();
+      renderLevelFilterBar(allList);
+
+      const filtered = getFilteredVocab();
       const listView = document.getElementById('vocabListView');
-      if (!list.length) {
-        listView.innerHTML = '<div class="status-note">ยังไม่มีคำศัพท์ที่บันทึกไว้ ลองกด "+ เก็บศัพท์" ในแท็บแกะศัพท์ครับ</div>';
+
+      if (!filtered.length) {
+        listView.innerHTML = `<div class="status-note">ไม่พบคำศัพท์ในหมวด "${escapeHtml(activeLevel)}" ลองกด "+ เพิ่มคำศัพท์" หรือ "Import CSV" ครับ</div>`;
       } else {
-        listView.innerHTML = list.map((w, i) => `
+        listView.innerHTML = filtered.map(w => `
           <div class="vocab-row">
-            <div><strong>${escapeHtml(w.hanzi)}</strong> · <span class="pinyin">${escapeHtml(w.pinyin)}</span><div class="thai">${escapeHtml(w.thai)}</div></div>
+            <div>
+              <strong>${escapeHtml(w.hanzi)}</strong>
+              <span class="level-badge ${levelClass(w.level)}">${escapeHtml(w.level)}</span>
+              · <span class="pinyin">${escapeHtml(w.pinyin)}</span>
+              <div class="thai">${escapeHtml(w.thai)}</div>
+            </div>
             <div style="display:flex; gap:6px;">
               <button class="mini-btn" onclick="speak('${escapeAttr(w.hanzi)}')">🔊</button>
-              <button class="mini-btn" onclick="removeVocab(${i})">ลบ</button>
+              <button class="mini-btn danger" onclick="removeVocabByHanzi('${escapeAttr(w.hanzi)}')">ลบ</button>
             </div>
           </div>
         `).join('');
       }
-      renderCard();
+      renderCard(filtered);
     }
 
-    function removeVocab(i) {
-      const list = getVocab();
-      list.splice(i, 1);
+    function removeVocabByHanzi(hanzi) {
+      const list = getVocab().filter(w => w.hanzi !== hanzi);
       saveVocab(list);
+      cardIndex = 0;
+      cardFlipped = false;
       renderVocab();
+      showToast(`ลบแล้ว: ${hanzi}`);
     }
 
     function setVocabMode(mode) {
+      vocabMode = mode;
+      document.getElementById('modeListBtn').classList.toggle('active', mode === 'list');
+      document.getElementById('modeCardBtn').classList.toggle('active', mode === 'card');
       document.getElementById('vocabListView').style.display = mode === 'list' ? 'block' : 'none';
       document.getElementById('vocabCardView').style.display = mode === 'card' ? 'block' : 'none';
       cardFlipped = false;
-      renderCard();
+      renderCard(getFilteredVocab());
     }
 
-    function currentCard() {
-      const list = getVocab();
+    function currentCard(list = getFilteredVocab()) {
       if (!list.length) return null;
       return list[cardIndex % list.length];
     }
 
-    function renderCard() {
-      const c = currentCard();
+    function renderCard(list = getFilteredVocab()) {
+      const c = currentCard(list);
       const h = document.getElementById('fcHanzi');
       const p = document.getElementById('fcPinyin');
       const t = document.getElementById('fcThai');
+      const lvlEl = document.getElementById('fcLevel');
+      const prog = document.getElementById('fcProgress');
+
       if (!c) {
         h.textContent = 'ยังไม่มีคำศัพท์';
         p.style.display = 'none';
         t.style.display = 'none';
+        lvlEl.style.display = 'none';
+        prog.textContent = '';
         return;
       }
+
+      const pos = (cardIndex % list.length) + 1;
+      lvlEl.style.display = 'inline-block';
+      lvlEl.className = `level-badge ${levelClass(c.level)}`;
+      lvlEl.textContent = c.level;
+
       h.textContent = c.hanzi;
       p.textContent = c.pinyin;
       t.textContent = c.thai;
       p.style.display = cardFlipped ? 'block' : 'none';
       t.style.display = cardFlipped ? 'block' : 'none';
+      prog.textContent = `การ์ด ${pos} / ${list.length} (${activeLevel}) — แตะการ์ดเพื่อดูคำแปล`;
     }
 
     function flipCard() {
       cardFlipped = !cardFlipped;
-      renderCard();
+      renderCard(getFilteredVocab());
     }
 
     function nextCard() {
       cardIndex++;
       cardFlipped = false;
-      renderCard();
+      renderCard(getFilteredVocab());
     }
 
     function shuffleVocab() {
@@ -754,15 +1093,156 @@ ${recent}
       cardIndex = 0;
       cardFlipped = false;
       renderVocab();
+      showToast('สุ่มลำดับคำศัพท์แล้ว');
+    }
+
+    /* Modal: Add Vocabulary */
+    function openAddVocabModal() {
+      document.getElementById('addVocabForm').reset();
+      document.getElementById('newLevel').value = activeLevel !== 'ทั้งหมด' ? activeLevel : 'HSK 1';
+      document.getElementById('addVocabModal').classList.add('open');
+      setTimeout(() => document.getElementById('newHanzi').focus(), 40);
+    }
+
+    function closeAddVocabModal() {
+      document.getElementById('addVocabModal').classList.remove('open');
+    }
+
+    function handleBackdropClick(ev) {
+      if (ev.target.id === 'addVocabModal') closeAddVocabModal();
+    }
+
+    function submitAddVocab(ev) {
+      ev.preventDefault();
+      const hanzi = document.getElementById('newHanzi').value.trim();
+      const pinyin = document.getElementById('newPinyin').value.trim();
+      const thai = document.getElementById('newThai').value.trim();
+      const level = document.getElementById('newLevel').value;
+      if (!hanzi || !pinyin || !thai) return;
+
+      addVocab(hanzi, pinyin, thai, level, false);
+      closeAddVocabModal();
+    }
+
+    /* CSV Parser & Import */
+    function parseCsvRows(text) {
+      const clean = text.replace(/^\uFEFF/, '');
+      const rows = [];
+      let row = [];
+      let cell = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < clean.length; i++) {
+        const ch = clean[i];
+        const next = clean[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            cell += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            cell += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',') {
+            row.push(cell.trim());
+            cell = '';
+          } else if (ch === '\n' || ch === '\r') {
+            if (ch === '\r' && next === '\n') i++;
+            row.push(cell.trim());
+            if (row.some(v => v !== '')) rows.push(row);
+            row = [];
+            cell = '';
+          } else {
+            cell += ch;
+          }
+        }
+      }
+      if (cell.length || row.length) {
+        row.push(cell.trim());
+        if (row.some(v => v !== '')) rows.push(row);
+      }
+      return rows;
+    }
+
+    function importCsv(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const rows = parseCsvRows(String(reader.result || ''));
+          if (!rows.length) {
+            showToast('ไฟล์ CSV ว่างเปล่า');
+            return;
+          }
+
+          // Detect optional header row
+          const firstLower = rows[0].map(c => c.toLowerCase());
+          const hasHeader = firstLower.includes('hanzi') || firstLower.includes('pinyin') || firstLower.includes('thai') || firstLower.includes('อักษรจีน');
+          const dataRows = hasHeader ? rows.slice(1) : rows;
+
+          const current = getVocab();
+          const mapByHanzi = new Map(current.map(item => [item.hanzi, item]));
+          let added = 0;
+          let updated = 0;
+
+          for (const cols of dataRows) {
+            const hanzi = (cols[0] || '').trim();
+            const pinyin = (cols[1] || '').trim();
+            const thai = (cols[2] || '').trim();
+            const level = normalizeLevel(cols[3] || 'คำศัพท์ทั่วไป');
+            if (!hanzi) continue;
+
+            if (mapByHanzi.has(hanzi)) {
+              const prev = mapByHanzi.get(hanzi);
+              mapByHanzi.set(hanzi, {
+                hanzi,
+                pinyin: pinyin || prev.pinyin,
+                thai: thai || prev.thai,
+                level: cols[3] ? level : prev.level
+              });
+              updated++;
+            } else {
+              mapByHanzi.set(hanzi, { hanzi, pinyin, thai, level });
+              added++;
+            }
+          }
+
+          const merged = Array.from(mapByHanzi.values());
+          saveVocab(merged);
+          renderVocab();
+          showToast(`นำเข้า CSV สำเร็จ: เพิ่ม ${added} คำ, อัปเดต ${updated} คำ`);
+        } catch {
+          showToast('ไม่สามารถอ่านไฟล์ CSV ได้');
+        } finally {
+          ev.target.value = '';
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function downloadCsvTemplate() {
+      const sample = '\uFEFFhanzi,pinyin,thai,level\n你好,nǐ hǎo,สวัสดี,HSK 1\n谢谢,xièxie,ขอบคุณ,HSK 1\n旅游,lǚyóu,ท่องเที่ยว,HSK 3\n打卡,dǎkǎ,เช็กอินถ่ายรูป,คำศัพท์ทั่วไป\n';
+      const blob = new Blob([sample], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'chinese-vocab-template.csv';
+      a.click();
     }
 
     function saveSettings() {
       localStorage.setItem(STORAGE.apiKey, document.getElementById('apiKeyInput').value.trim());
       localStorage.setItem(STORAGE.rate, document.getElementById('speechRateInput').value);
       document.getElementById('settingsStatus').textContent = 'บันทึกเรียบร้อยแล้วครับ';
+      showToast('บันทึกการตั้งค่าแล้ว');
     }
 
-    function exportVocab() {
+    function exportVocabJson() {
       const blob = new Blob([JSON.stringify(getVocab(), null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -770,7 +1250,7 @@ ${recent}
       a.click();
     }
 
-    function importVocab(ev) {
+    function importVocabJson(ev) {
       const file = ev.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
@@ -778,12 +1258,20 @@ ${recent}
         try {
           const imported = JSON.parse(reader.result);
           if (Array.isArray(imported)) {
-            saveVocab(imported);
+            const normalized = imported.map(w => ({
+              hanzi: String(w.hanzi || '').trim(),
+              pinyin: String(w.pinyin || '').trim(),
+              thai: String(w.thai || '').trim(),
+              level: normalizeLevel(w.level)
+            })).filter(w => w.hanzi);
+            saveVocab(normalized);
             renderVocab();
-            alert('นำเข้าคลังศัพท์สำเร็จ');
+            showToast('นำเข้าคลังศัพท์ JSON สำเร็จ');
           }
         } catch {
-          alert('ไฟล์ JSON ไม่ถูกต้อง');
+          showToast('ไฟล์ JSON ไม่ถูกต้อง');
+        } finally {
+          ev.target.value = '';
         }
       };
       reader.readAsText(file);
