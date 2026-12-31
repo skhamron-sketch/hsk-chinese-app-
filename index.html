@@ -658,7 +658,7 @@
 
       try {
         const recent = chatHistory.slice(-6).map(m => `${m.role}: ${m.text || m.hanzi}`).join('\n');
-        const prompt = `คุณเป็นครูสอนภาษาจีนระดับ HSK 1-2 สถานการณ์: ${currentScenario.label}
+        const prompt = `คุณเป็นครูสอนภาษาจีนระดับ HSK 1-3 สถานการณ์: ${currentScenario.label}
 ประวัติสนทนา:
 ${recent}
 ตอบกลับเป็น JSON เท่านั้น: {"hanzi":"...","pinyin":"...","thai":"...","tip":"คำแนะนำสั้นๆ เป็นภาษาไทยหากผู้ใช้พิมพ์ผิดหรือมีคำธรรมชาติกว่า"}`;
@@ -684,7 +684,7 @@ ${recent}
       hintBox.innerHTML = '<span class="status-note">กำลังสร้างคำแนะนำ...</span>';
       try {
         const lastAi = [...chatHistory].reverse().find(m => m.role === 'ai')?.hanzi || currentScenario.opening.hanzi;
-        const prompt = `สำหรับประโยคจีน "${lastAi}" (HSK 1-2) สร้างคำตอบสั้นๆ 3 แบบเป็น JSON array: [{"hanzi":"...","pinyin":"...","thai":"..."}]`;
+        const prompt = `สำหรับประโยคจีน "${lastAi}" (HSK 1-3) สร้างคำตอบสั้นๆ 3 แบบเป็น JSON array: [{"hanzi":"...","pinyin":"...","thai":"..."}]`;
         const raw = await callGemini(prompt, true);
         const hints = JSON.parse(raw);
         hintBox.innerHTML = hints.map(h =>
