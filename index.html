@@ -7,9 +7,12 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="HSK 1-3 中文" />
-  <title> HSK 1-3 ฝึกภาษาจีน</title>
+  <title>HSK 1-3 ฝึกภาษาจีน</title>
 
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%23007AFF'/%3E%3Ctext x='64' y='84' font-size='64' text-anchor='middle' fill='white' font-family='sans-serif'%3E%E4%B8%AD%3C/text%3E%3C/svg%3E" />
+
+  <!-- ไลบรารีแสดงลำดับขีดอักษรจีน -->
+  <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
 
   <style>
     :root {
@@ -108,7 +111,7 @@
       gap: 8px;
       overflow-x: auto;
       padding-bottom: 4px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     .scenario-btn {
@@ -127,6 +130,14 @@
       background: var(--primary);
       color: #fff;
       border-color: var(--primary);
+    }
+
+    .role-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 10px;
     }
 
     .chat-box {
@@ -350,6 +361,57 @@
       margin-bottom: 8px;
     }
 
+    /* Stroke Order Tab */
+    .char-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 10px 0;
+    }
+
+    .char-chip {
+      width: 44px;
+      height: 44px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: 12px;
+      font-size: 22px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .char-chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .writer-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .writer-box {
+      width: 240px;
+      height: 240px;
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      background:
+        linear-gradient(to right, transparent 49.5%, #EAEAEF 49.5%, #EAEAEF 50.5%, transparent 50.5%),
+        linear-gradient(to bottom, transparent 49.5%, #EAEAEF 49.5%, #EAEAEF 50.5%, transparent 50.5%),
+        #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
     @media (max-width: 520px) {
       .form-grid {
         grid-template-columns: 1fr;
@@ -365,7 +427,7 @@
       backdrop-filter: blur(14px);
       border-top: 1px solid var(--border);
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       padding-bottom: var(--safe-bottom);
       z-index: 30;
     }
@@ -373,7 +435,7 @@
     .nav-btn {
       border: none;
       background: transparent;
-      padding: 8px 4px;
+      padding: 8px 2px;
       font-size: 11px;
       font-weight: 600;
       color: var(--muted);
@@ -406,7 +468,7 @@
   <header>
     <div>
       <h1 class="app-title">HSK 1–3 中文</h1>
-      <div class="app-sub" id="headerSub">โหมดฝึกสนทนาประจำวัน</div>
+      <div class="app-sub" id="headerSub">โหมดฝึกสนทนาประจำวัน &amp; คัดจีน</div>
     </div>
     <button class="pill-btn" id="toggleMetaBtn" onclick="toggleMeta()">ซ่อนพินอิน/แปล</button>
   </header>
@@ -415,6 +477,24 @@
     <!-- Tab 1: Scenario -->
     <section id="tab-chat" class="tab-panel active">
       <div class="scenario-list" id="scenarioList"></div>
+
+      <!-- สลับบทบาท & แก้ไขคำถามเริ่มต้น -->
+      <div class="card" style="padding: 12px;">
+        <div class="role-row">
+          <span style="font-size:13px; font-weight:700;">เลือกบทบาท:</span>
+          <div id="roleButtons" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+        </div>
+        <details id="editOpeningDetails">
+          <summary style="font-size:13px; font-weight:600; color:var(--primary); cursor:pointer;">✏️ แก้ไขประโยคเริ่มต้นเอง</summary>
+          <div style="margin-top:8px; display:flex; flex-direction:column; gap:6px;">
+            <input type="text" id="editOpenHanzi" placeholder="ประโยคเปิด (ภาษาจีน)" />
+            <input type="text" id="editOpenPinyin" placeholder="พินอิน (ถ้ามี)" />
+            <input type="text" id="editOpenThai" placeholder="คำแปลภาษาไทย (ถ้ามี)" />
+            <button class="btn-secondary" style="align-self:flex-start;" onclick="applyCustomOpening()">เริ่มสนทนาใหม่ด้วยประโยคนี้</button>
+          </div>
+        </details>
+      </div>
+
       <div class="chat-box" id="chatBox"></div>
       <div class="hints" id="hintBox"></div>
       <div class="card" style="padding: 10px;">
@@ -443,7 +523,30 @@
       <div id="analyzeResult"></div>
     </section>
 
-    <!-- Tab 3: Flashcard / Vocab -->
+    <!-- Tab 3: Stroke Order / Writing -->
+    <section id="tab-write" class="tab-panel">
+      <div class="card">
+        <label style="font-weight:700; display:block; margin-bottom:8px;">พิมพ์อักษรจีนเพื่อดูลำดับขีดการเขียน</label>
+        <div class="composer">
+          <input type="text" id="writeInput" value="你好" placeholder="เช่น 你好, 餐馆, 谢谢" />
+          <button class="btn-primary" onclick="loadStrokeChars()">แสดงลำดับขีด</button>
+        </div>
+        <div class="char-chips" id="charChips"></div>
+        <div class="status-note" id="writeStatus">กดเลือกตัวอักษรด้านบนเพื่อดูทีละตัว หรือกดเล่นแอนิเมชัน</div>
+      </div>
+
+      <div class="card writer-stage">
+        <div id="writerTarget" class="writer-box"></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+          <button class="btn-primary" onclick="animateChar()">▶️ เล่นลำดับขีด</button>
+          <button class="btn-secondary" onclick="startQuiz()">✍️ ฝึกเขียนตาม (Quiz)</button>
+          <button class="btn-secondary" onclick="speak(currentWriteChar)">🔊 ฟังเสียง</button>
+        </div>
+        <div class="status-note" id="quizStatus" style="margin-top:10px;"></div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Flashcard / Vocab -->
     <section id="tab-vocab" class="tab-panel">
       <div class="card">
         <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
@@ -458,7 +561,6 @@
         </div>
       </div>
 
-      <!-- เพิ่มคำศัพท์เอง -->
       <div class="card" id="manualAddCard">
         <h3 style="margin:0 0 8px 0; font-size:15px;">+ เพิ่มคำศัพท์เอง</h3>
         <div class="form-grid">
@@ -495,7 +597,7 @@
       </div>
     </section>
 
-    <!-- Tab 4: Settings -->
+    <!-- Tab 5: Settings -->
     <section id="tab-settings" class="tab-panel">
       <div class="card">
         <h3 style="margin-top:0;">Gemini API Key</h3>
@@ -531,17 +633,53 @@
   <nav class="nav-bar">
     <button class="nav-btn active" data-tab="chat" onclick="switchTab('chat')">💬<span>สนทนา</span></button>
     <button class="nav-btn" data-tab="analyze" onclick="switchTab('analyze')">🔍<span>แกะศัพท์</span></button>
+    <button class="nav-btn" data-tab="write" onclick="switchTab('write')">✍️<span>คัดจีน</span></button>
     <button class="nav-btn" data-tab="vocab" onclick="switchTab('vocab')">🃏<span>คลังศัพท์</span></button>
     <button class="nav-btn" data-tab="settings" onclick="switchTab('settings')">⚙️<span>ตั้งค่า</span></button>
   </nav>
 
   <script>
     const SCENARIOS = [
-      { id: 'food', label: 'สั่งอาหาร', opening: { hanzi: '你好！请问你想吃什么还是喝什么？', pinyin: 'Nǐ hǎo! Qǐngwèn nǐ xiǎng chī shénme háishi hē shénme?', thai: 'สวัสดีครับ! อยากทานอะไรหรือดื่มอะไรครับ?' } },
-      { id: 'shop', label: 'ซื้อของ/ต่อราคา', opening: { hanzi: '这个多少钱？可以便宜一点吗？', pinyin: 'Zhège duōshao qián? Kěyǐ piányi yīdiǎn ma?', thai: 'อันนี้เท่าไหร่ครับ? ลดหน่อยได้ไหมครับ?' } },
-      { id: 'way', label: 'ถามทาง', opening: { hanzi: '请问，地铁站在哪里？', pinyin: 'Qǐngwèn, dìtiě zhàn zài nǎlǐ?', thai: 'ขอโทษครับ สถานีรถไฟใต้ดินอยู่ที่ไหนครับ?' } },
-      { id: 'greet', label: 'ทักทาย', opening: { hanzi: '你好！我叫小明，你叫什么名字？', pinyin: 'Nǐ hǎo! Wǒ jiào Xiǎomíng, nǐ jiào shénme míngzi?', thai: 'สวัสดีครับ ผมชื่อเสี่ยวหมิง คุณชื่ออะไรครับ?' } },
-      { id: 'trip', label: 'เดินทาง', opening: { hanzi: '师傅，去机场要多长时间？', pinyin: 'Shīfu, qù jīchǎng yào duō cháng shíjiān?', thai: 'พี่ครับ ไปสนามบินใช้เวลานานไหมครับ?' } }
+      {
+        id: 'food',
+        label: 'สั่งอาหาร',
+        roles: [
+          { id: 'customer', label: 'คุณเป็นลูกค้า', aiRole: 'พนักงานร้านอาหาร', opening: { hanzi: '你好！请问你想吃什么还是喝什么？', pinyin: 'Nǐ hǎo! Qǐngwèn nǐ xiǎng chī shénme háishi hē shénme?', thai: 'สวัสดีครับ! อยากทานอะไรหรือดื่มอะไรครับ?' } },
+          { id: 'staff', label: 'คุณเป็นพนักงาน', aiRole: 'ลูกค้าที่เข้ามาสั่งอาหาร', opening: { hanzi: '你好！有菜单吗？我想点菜。', pinyin: 'Nǐ hǎo! Yǒu càidān ma? Wǒ xiǎng diǎn cài.', thai: 'สวัสดีครับ! มีเมนูไหมครับ? ผมอยากสั่งอาหารครับ' } }
+        ]
+      },
+      {
+        id: 'shop',
+        label: 'ซื้อของ/ต่อราคา',
+        roles: [
+          { id: 'buyer', label: 'คุณเป็นผู้ซื้อ', aiRole: 'ผู้ขาย/แม่ค้า', opening: { hanzi: '欢迎光临！您想看点什么？', pinyin: 'Huānyíng guānglín! Nín xiǎng kàn diǎn shénme?', thai: 'ยินดีต้อนรับครับ! สนใจดูอะไรดีครับ?' } },
+          { id: 'seller', label: 'คุณเป็นผู้ขาย', aiRole: 'ลูกค้าที่สนใจซื้อและต่อราคา', opening: { hanzi: '老板，这个多少钱？可以便宜一点吗？', pinyin: 'Lǎobǎn, zhège duōshao qián? Kěyǐ piányi yīdiǎn ma?', thai: 'เถ้าแก่ อันนี้เท่าไหร่ครับ? ลดหน่อยได้ไหมครับ?' } }
+        ]
+      },
+      {
+        id: 'way',
+        label: 'ถามทาง',
+        roles: [
+          { id: 'asker', label: 'คุณเป็นผู้ถามทาง', aiRole: 'คนท้องถิ่นที่ช่วยบอกทาง', opening: { hanzi: '你好，请问你想去哪里？', pinyin: 'Nǐ hǎo, qǐngwèn nǐ xiǎng qù nǎlǐ?', thai: 'สวัสดีครับ ขอโทษนะ คุณต้องการไปที่ไหนครับ?' } },
+          { id: 'guide', label: 'คุณเป็นผู้บอกทาง', aiRole: 'นักท่องเที่ยวที่กำลังหลงทางและถามทาง', opening: { hanzi: '请问，地铁站在哪里？', pinyin: 'Qǐngwèn, dìtiě zhàn zài nǎlǐ?', thai: 'ขอโทษครับ สถานีรถไฟใต้ดินอยู่ที่ไหนครับ?' } }
+        ]
+      },
+      {
+        id: 'greet',
+        label: 'ทักทาย',
+        roles: [
+          { id: 'p1', label: 'ฝ่ายถูกทักก่อน', aiRole: 'เพื่อนใหม่ที่เข้ามาทักทาย', opening: { hanzi: '你好！我叫小明，你叫什么名字？', pinyin: 'Nǐ hǎo! Wǒ jiào Xiǎomíng, nǐ jiào shénme míngzi?', thai: 'สวัสดีครับ ผมชื่อเสี่ยวหมิง คุณชื่ออะไรครับ?' } },
+          { id: 'p2', label: 'ฝ่ายเริ่มทักก่อน', aiRole: 'เพื่อนใหม่ที่คุณเพิ่งเจอ', opening: { hanzi: '你好！很高兴认识你！', pinyin: 'Nǐ hǎo! Hěn gāoxìng rènshi nǐ!', thai: 'สวัสดีครับ! ยินดีที่ได้รู้จักนะครับ!' } }
+        ]
+      },
+      {
+        id: 'trip',
+        label: 'เดินทาง',
+        roles: [
+          { id: 'passenger', label: 'คุณเป็นผู้โดยสาร', aiRole: 'คนขับแท็กซี่', opening: { hanzi: '上车吧！请问您要去哪里？', pinyin: 'Shàng chē ba! Qǐngwèn nín yào qù nǎlǐ?', thai: 'ขึ้นรถได้เลยครับ! ไปที่ไหนดีครับ?' } },
+          { id: 'driver', label: 'คุณเป็นคนขับรถ', aiRole: 'ผู้โดยสารที่เรียกแท็กซี่', opening: { hanzi: '师傅，去机场要多长时间？', pinyin: 'Shīfu, qù jīchǎng yào duō cháng shíjiān?', thai: 'พี่ครับ ไปสนามบินใช้เวลานานไหมครับ?' } }
+        ]
+      }
     ];
 
     const STORAGE = {
@@ -551,11 +689,15 @@
     };
 
     let currentScenario = SCENARIOS[0];
+    let currentRoleIdx = 0;
     let chatHistory = [];
     let hideMeta = false;
     let cardIndex = 0;
     let cardFlipped = false;
     let importMode = 'merge';
+
+    let writer = null;
+    let currentWriteChar = '你';
 
     function init() {
       document.getElementById('apiKeyInput').value = localStorage.getItem(STORAGE.apiKey) || '';
@@ -563,6 +705,7 @@
       renderScenarios();
       selectScenario(SCENARIOS[0].id);
       renderVocab();
+      loadStrokeChars();
     }
 
     function switchTab(tab) {
@@ -585,11 +728,45 @@
       ).join('');
     }
 
+    function renderRoleButtons() {
+      const wrap = document.getElementById('roleButtons');
+      wrap.innerHTML = currentScenario.roles.map((r, i) =>
+        `<button class="pill-btn ${i === currentRoleIdx ? 'active' : ''}" onclick="selectRole(${i})">${r.label}</button>`
+      ).join('');
+    }
+
     function selectScenario(id) {
       currentScenario = SCENARIOS.find(s => s.id === id) || SCENARIOS[0];
+      currentRoleIdx = 0;
       renderScenarios();
-      chatHistory = [{ role: 'ai', ...currentScenario.opening }];
+      renderRoleButtons();
+      resetChatToRoleOpening();
+    }
+
+    function selectRole(idx) {
+      currentRoleIdx = idx;
+      renderRoleButtons();
+      resetChatToRoleOpening();
+    }
+
+    function resetChatToRoleOpening() {
+      const role = currentScenario.roles[currentRoleIdx];
+      chatHistory = [{ role: 'ai', ...role.opening }];
+      document.getElementById('editOpenHanzi').value = role.opening.hanzi;
+      document.getElementById('editOpenPinyin').value = role.opening.pinyin;
+      document.getElementById('editOpenThai').value = role.opening.thai;
       document.getElementById('hintBox').innerHTML = '';
+      renderChat();
+    }
+
+    function applyCustomOpening() {
+      const h = document.getElementById('editOpenHanzi').value.trim();
+      const p = document.getElementById('editOpenPinyin').value.trim();
+      const t = document.getElementById('editOpenThai').value.trim();
+      if (!h) return;
+      chatHistory = [{ role: 'ai', hanzi: h, pinyin: p, thai: t }];
+      document.getElementById('hintBox').innerHTML = '';
+      document.getElementById('editOpeningDetails').open = false;
       renderChat();
     }
 
@@ -607,6 +784,7 @@
             ${m.tip ? `<div class="tip-box">💡 ${escapeHtml(m.tip)}</div>` : ''}
             <div class="msg-actions">
               <button class="mini-btn" onclick="speakByIndex(${idx})">🔊 ฟังเสียง</button>
+              <button class="mini-btn" onclick="sendToWrite('${escapeAttr(m.hanzi)}')">✍️ ดูลำดับขีด</button>
             </div>
           </div>
         `;
@@ -626,6 +804,88 @@
       u.lang = 'zh-CN';
       u.rate = parseFloat(localStorage.getItem(STORAGE.rate) || '0.7');
       window.speechSynthesis.speak(u);
+    }
+
+    function sendToWrite(text) {
+      const clean = String(text || '').replace(/[^\u4e00-\u9fff]/g, '');
+      if (!clean) return;
+      document.getElementById('writeInput').value = clean;
+      switchTab('write');
+      loadStrokeChars();
+    }
+
+    /* Stroke Order Functions */
+    function loadStrokeChars() {
+      const raw = document.getElementById('writeInput').value.trim();
+      const chars = Array.from(raw.replace(/[^\u4e00-\u9fff]/g, ''));
+      const chipsWrap = document.getElementById('charChips');
+      const status = document.getElementById('writeStatus');
+
+      if (!chars.length) {
+        chipsWrap.innerHTML = '';
+        status.textContent = 'กรุณาพิมพ์อักษรจีนอย่างน้อย 1 ตัวครับ';
+        return;
+      }
+
+      const unique = [...new Set(chars)];
+      chipsWrap.innerHTML = unique.map((c, idx) =>
+        `<button class="char-chip ${idx === 0 ? 'active' : ''}" onclick="selectWriteChar('${c}', this)">${c}</button>`
+      ).join('');
+      status.textContent = `พบอักษรจีน ${unique.length} ตัว (แตะตัวอักษรเพื่อเปลี่ยน)`;
+      renderWriter(unique[0]);
+    }
+
+    function selectWriteChar(ch, btn) {
+      document.querySelectorAll('.char-chip').forEach(el => el.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderWriter(ch);
+    }
+
+    function renderWriter(ch) {
+      currentWriteChar = ch;
+      const target = document.getElementById('writerTarget');
+      const quizStatus = document.getElementById('quizStatus');
+      target.innerHTML = '';
+      quizStatus.textContent = '';
+
+      if (typeof HanziWriter === 'undefined') {
+        target.innerHTML = `<div style="font-size:13px; color:var(--danger); text-align:center; padding:12px;">โหลดไลบรารีลำดับขีดไม่สำเร็จ<br>กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต</div>`;
+        return;
+      }
+
+      writer = HanziWriter.create('writerTarget', ch, {
+        width: 220,
+        height: 220,
+        padding: 12,
+        strokeAnimationSpeed: 1,
+        delayBetweenStrokes: 250,
+        showOutline: true,
+        strokeColor: '#1C1C1E',
+        outlineColor: '#D1D1D6',
+        drawingColor: '#007AFF',
+        radicalColor: '#007AFF'
+      });
+      writer.animateCharacter();
+    }
+
+    function animateChar() {
+      if (!writer) return;
+      document.getElementById('quizStatus').textContent = 'กำลังแสดงลำดับขีด...';
+      writer.animateCharacter({
+        onComplete: () => {
+          document.getElementById('quizStatus').textContent = 'แสดงลำดับขีดครบแล้ว';
+        }
+      });
+    }
+
+    function startQuiz() {
+      if (!writer) return;
+      document.getElementById('quizStatus').textContent = 'ลองลากเส้นเขียนตามขีดสีเทาในกรอบได้เลยครับ';
+      writer.quiz({
+        onComplete: function(summaryData) {
+          document.getElementById('quizStatus').textContent = `เขียนเสร็จสมบูรณ์! (ผิดทั้งหมด ${summaryData.totalMistakes} ครั้ง)`;
+        }
+      });
     }
 
     async function callGemini(prompt, expectJson = false) {
@@ -657,8 +917,11 @@
       status.textContent = 'กำลังคิดคำตอบ...';
 
       try {
+        const role = currentScenario.roles[currentRoleIdx];
         const recent = chatHistory.slice(-6).map(m => `${m.role}: ${m.text || m.hanzi}`).join('\n');
-        const prompt = `คุณเป็นครูสอนภาษาจีนระดับ HSK 1-3 สถานการณ์: ${currentScenario.label}
+        const prompt = `คุณเป็นครูสอนภาษาจีนระดับ HSK 1-3 ในสถานการณ์: ${currentScenario.label}
+บทบาทของคุณ (AI) คือ: ${role.aiRole}
+บทบาทของผู้ใช้คือ: ${role.label}
 ประวัติสนทนา:
 ${recent}
 ตอบกลับเป็น JSON เท่านั้น: {"hanzi":"...","pinyin":"...","thai":"...","tip":"คำแนะนำสั้นๆ เป็นภาษาไทยหากผู้ใช้พิมพ์ผิดหรือมีคำธรรมชาติกว่า"}`;
@@ -683,8 +946,9 @@ ${recent}
       const hintBox = document.getElementById('hintBox');
       hintBox.innerHTML = '<span class="status-note">กำลังสร้างคำแนะนำ...</span>';
       try {
-        const lastAi = [...chatHistory].reverse().find(m => m.role === 'ai')?.hanzi || currentScenario.opening.hanzi;
-        const prompt = `สำหรับประโยคจีน "${lastAi}" (HSK 1-3) สร้างคำตอบสั้นๆ 3 แบบเป็น JSON array: [{"hanzi":"...","pinyin":"...","thai":"..."}]`;
+        const role = currentScenario.roles[currentRoleIdx];
+        const lastAi = [...chatHistory].reverse().find(m => m.role === 'ai')?.hanzi || role.opening.hanzi;
+        const prompt = `ในสถานการณ์ "${currentScenario.label}" คุณเป็นผู้เรียน (${role.label}) กำลังตอบประโยคจีน "${lastAi}" (ระดับ HSK 1-3) สร้างคำตอบสั้นๆ 3 แบบเป็น JSON array: [{"hanzi":"...","pinyin":"...","thai":"..."}]`;
         const raw = await callGemini(prompt, true);
         const hints = JSON.parse(raw);
         hintBox.innerHTML = hints.map(h =>
@@ -724,8 +988,9 @@ ${recent}
             ${(data.words || []).map(w => `
               <div class="vocab-row">
                 <div><strong>${escapeHtml(w.hanzi)}</strong> · <span class="pinyin">${escapeHtml(w.pinyin)}</span><span class="level-badge">${escapeHtml(w.level || 'คำศัพท์ทั่วไป')}</span><div class="thai">${escapeHtml(w.thai)}</div></div>
-                <div style="display:flex; gap:6px;">
+                <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
                   <button class="mini-btn" onclick="speak('${escapeAttr(w.hanzi)}')">🔊</button>
+                  <button class="mini-btn" onclick="sendToWrite('${escapeAttr(w.hanzi)}')">✍️</button>
                   <button class="mini-btn" onclick='addVocab(${JSON.stringify(w.hanzi)}, ${JSON.stringify(w.pinyin)}, ${JSON.stringify(w.thai)}, ${JSON.stringify(w.level || "คำศัพท์ทั่วไป")})'>+ เก็บศัพท์</button>
                 </div>
               </div>
@@ -830,6 +1095,7 @@ ${recent}
             <div><strong>${escapeHtml(w.hanzi)}</strong> · <span class="pinyin">${escapeHtml(w.pinyin)}</span><span class="level-badge">${escapeHtml(w.level || 'คำศัพท์ทั่วไป')}</span><div class="thai">${escapeHtml(w.thai)}</div></div>
             <div style="display:flex; gap:6px;">
               <button class="mini-btn" onclick="speak('${escapeAttr(w.hanzi)}')">🔊</button>
+              <button class="mini-btn" onclick="sendToWrite('${escapeAttr(w.hanzi)}')">✍️</button>
               <button class="mini-btn danger" onclick="removeVocab(${i})">ลบ</button>
             </div>
           </div>
