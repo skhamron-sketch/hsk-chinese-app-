@@ -220,6 +220,11 @@
       color: var(--danger);
     }
 
+    .mini-btn.success {
+      background: #E7F8EC;
+      color: #1F8B3D;
+    }
+
     .tip-box {
       margin-top: 8px;
       background: #FFF8EC;
@@ -412,6 +417,38 @@
       margin-bottom: 12px;
     }
 
+    /* Follow-up Q&A in Analyzer */
+    .followup-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+      margin-bottom: 10px;
+    }
+
+    .followup-msg {
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 14px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+
+    .followup-msg.user {
+      align-self: flex-end;
+      background: var(--primary);
+      color: #fff;
+      max-width: 88%;
+    }
+
+    .followup-msg.ai {
+      align-self: flex-start;
+      background: #F7F7FA;
+      border: 1px solid var(--border);
+      color: var(--text);
+      max-width: 95%;
+    }
+
     @media (max-width: 520px) {
       .form-grid {
         grid-template-columns: 1fr;
@@ -502,9 +539,12 @@
           <textarea id="chatInput" placeholder="พิมพ์ตอบเป็นภาษาจีน พินอิน หรือไทย..."></textarea>
           <button class="btn-primary" onclick="sendChat()">ส่ง</button>
         </div>
-        <div style="display:flex; gap:8px; margin-top:8px;">
+        <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; align-items:center;">
           <button class="mini-btn" onclick="loadHints()">ช่วยตอบ (Hint)</button>
-          <span class="status-note" id="chatStatus"></span>
+          <button class="mini-btn success" onclick="exportChat('txt')">💾 Export บทสนทนา (.txt)</button>
+          <button class="mini-btn" onclick="exportChat('json')">📦 Export (.json)</button>
+          <button class="mini-btn danger" onclick="clearChat()">ล้างแชท</button>
+          <span class="status-note" id="chatStatus" style="margin-top:0;"></span>
         </div>
       </div>
     </section>
@@ -514,13 +554,28 @@
       <div class="card">
         <label style="font-weight:700; display:block; margin-bottom:8px;">วางประโยคหรือข้อความภาษาจีน</label>
         <textarea id="analyzeInput" placeholder="เช่น 我想喝一杯热茶，谢谢。"></textarea>
-        <div style="display:flex; gap:8px; margin-top:10px;">
+        <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
           <button class="btn-primary" onclick="analyzeText()">วิเคราะห์ประโยค</button>
           <button class="btn-secondary" onclick="speak(document.getElementById('analyzeInput').value)">ฟังเสียง</button>
         </div>
         <div class="status-note" id="analyzeStatus"></div>
       </div>
+
       <div id="analyzeResult"></div>
+
+      <!-- ส่วนถาม-ตอบต่อเนื่องจากบทวิเคราะห์ -->
+      <div class="card" id="analyzeFollowupCard" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <strong style="font-size:15px;">💬 ถามต่อเนื่องจากบทวิเคราะห์นี้</strong>
+          <button class="mini-btn success" onclick="exportAnalysis()">💾 Export บทวิเคราะห์ + Q&amp;A</button>
+        </div>
+        <div class="followup-box" id="followupBox"></div>
+        <div class="composer">
+          <textarea id="followupInput" placeholder="ถามต่อได้เลย เช่น ทำไมต้องใช้คำนี้, มีคำอื่นที่คล้ายกันไหม, ขอตัวอย่างประโยคเพิ่ม..."></textarea>
+          <button class="btn-primary" onclick="sendAnalyzeFollowup()">ถามต่อ</button>
+        </div>
+        <div class="status-note" id="followupStatus"></div>
+      </div>
     </section>
 
     <!-- Tab 3: Stroke Order / Writing -->
@@ -699,6 +754,10 @@
     let writer = null;
     let currentWriteChar = '你';
 
+    // เก็บบทวิเคราะห์ปัจจุบันและประวัติถาม-ตอบต่อเนื่อง
+    let currentAnalysisContext = null;
+    let analyzeFollowups = [];
+
     function init() {
       document.getElementById('apiKeyInput').value = localStorage.getItem(STORAGE.apiKey) || '';
       document.getElementById('speechRateInput').value = localStorage.getItem(STORAGE.rate) || '0.7';
@@ -756,7 +815,13 @@
       document.getElementById('editOpenPinyin').value = role.opening.pinyin;
       document.getElementById('editOpenThai').value = role.opening.thai;
       document.getElementById('hintBox').innerHTML = '';
+      document.getElementById('chatStatus').textContent = '';
       renderChat();
+    }
+
+    function clearChat() {
+      if (!confirm('ต้องการล้างบทสนทนาและเริ่มใหม่จากประโยคเริ่มต้นใช่ไหมครับ?')) return;
+      resetChatToRoleOpening();
     }
 
     function applyCustomOpening() {
@@ -790,6 +855,71 @@
         `;
       }).join('');
       box.scrollTop = box.scrollHeight;
+    }
+
+    /* Export บทสนทนาและ Tip ข้อแนะนำ */
+    function exportChat(format = 'txt') {
+      const status = document.getElementById('chatStatus');
+      if (!chatHistory.length) {
+        status.textContent = 'ยังไม่มีบทสนทนาให้ส่งออก';
+        return;
+      }
+      const role = currentScenario.roles[currentRoleIdx];
+      const now = new Date();
+      const dateStr = now.toISOString().slice(0, 10);
+      const timeStr = now.toTimeString().slice(0, 5).replace(':', '');
+      const filenameBase = `hsk-chat-${currentScenario.id}-${dateStr}-${timeStr}`;
+
+      if (format === 'json') {
+        const payload = {
+          exportedAt: now.toISOString(),
+          scenario: currentScenario.label,
+          userRole: role.label,
+          aiRole: role.aiRole,
+          messages: chatHistory
+        };
+        downloadFile(`${filenameBase}.json`, JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+        status.textContent = `Export บทสนทนาแล้ว (${filenameBase}.json)`;
+        return;
+      }
+
+      const lines = [
+        `บันทึกบทสนทนาภาษาจีน (HSK 1–3)`,
+        `วันที่: ${now.toLocaleString('th-TH')}`,
+        `สถานการณ์: ${currentScenario.label}`,
+        `บทบาทของคุณ: ${role.label} | บทบาท AI: ${role.aiRole}`,
+        `----------------------------------------`,
+        ``
+      ];
+
+      chatHistory.forEach((m, idx) => {
+        if (m.role === 'user') {
+          lines.push(`[${idx + 1}] คุณ (${role.label}):`);
+          lines.push(`    ${m.text}`);
+        } else {
+          lines.push(`[${idx + 1}] AI (${role.aiRole}):`);
+          lines.push(`    จีน: ${m.hanzi || ''}`);
+          if (m.pinyin) lines.push(`    พินอิน: ${m.pinyin}`);
+          if (m.thai) lines.push(`    แปล: ${m.thai}`);
+          if (m.tip) lines.push(`    💡 Tip/ข้อแนะนำ: ${m.tip}`);
+        }
+        lines.push('');
+      });
+
+      downloadFile(`${filenameBase}.txt`, lines.join('\n'), 'text/plain;charset=utf-8');
+      status.textContent = `Export บทสนทนาแล้ว (${filenameBase}.txt)`;
+    }
+
+    function downloadFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
     function speakByIndex(idx) {
@@ -969,6 +1099,7 @@ ${recent}
       if (!text) return;
       const status = document.getElementById('analyzeStatus');
       const result = document.getElementById('analyzeResult');
+      const followupCard = document.getElementById('analyzeFollowupCard');
       status.textContent = 'กำลังวิเคราะห์...';
 
       try {
@@ -981,6 +1112,13 @@ ${recent}
 }`;
         const raw = await callGemini(prompt, true);
         const data = JSON.parse(raw);
+
+        // เก็บข้อมูลบทวิเคราะห์ไว้สำหรับถามต่อเนื่องและ Export
+        currentAnalysisContext = { sourceText: text, ...data };
+        analyzeFollowups = [];
+        renderFollowups();
+        followupCard.style.display = 'block';
+
         result.innerHTML = `
           <div class="card"><strong>1. คำแปลภาพรวม</strong><p style="margin-bottom:0;">${escapeHtml(data.translation || '')}</p></div>
           <div class="card">
@@ -1002,6 +1140,81 @@ ${recent}
       } catch (e) {
         status.textContent = e.message;
       }
+    }
+
+    function renderFollowups() {
+      const box = document.getElementById('followupBox');
+      if (!analyzeFollowups.length) {
+        box.innerHTML = '<div class="status-note">ยังไม่มีคำถามเพิ่มเติม สามารถพิมพ์ถามต่อเกี่ยวกับคำศัพท์หรือไวยากรณ์ด้านบนได้เลยครับ</div>';
+        return;
+      }
+      box.innerHTML = analyzeFollowups.map(m =>
+        `<div class="followup-msg ${m.role}">${escapeHtml(m.text)}</div>`
+      ).join('');
+    }
+
+    async function sendAnalyzeFollowup() {
+      const input = document.getElementById('followupInput');
+      const status = document.getElementById('followupStatus');
+      const q = input.value.trim();
+      if (!q || !currentAnalysisContext) return;
+
+      input.value = '';
+      analyzeFollowups.push({ role: 'user', text: q });
+      renderFollowups();
+      status.textContent = 'กำลังหาคำตอบ...';
+
+      try {
+        const recentQA = analyzeFollowups.slice(-6).map(m => `${m.role === 'user' ? 'ผู้ใช้' : 'ครู'}: ${m.text}`).join('\n');
+        const wordsSummary = (currentAnalysisContext.words || []).map(w => `${w.hanzi} (${w.pinyin}: ${w.thai})`).join(', ');
+        const prompt = `คุณเป็นครูสอนภาษาจีนระดับ HSK 1-3 ที่อธิบายเข้าใจง่ายและเป็นกันเอง
+บริบทประโยคที่วิเคราะห์ไว้:
+- ประโยคต้นฉบับ: ${currentAnalysisContext.sourceText}
+- คำแปลภาพรวม: ${currentAnalysisContext.translation}
+- คำศัพท์: ${wordsSummary}
+- ไวยากรณ์เดิม: ${currentAnalysisContext.grammar}
+
+ประวัติถาม-ตอบต่อเนื่อง:
+${recentQA}
+
+ตอบคำถามล่าสุดของผู้ใช้เป็นภาษาไทยให้ชัดเจน กระชับ มีตัวอย่างประโยคภาษาจีนพร้อมพินอินและคำแปลหากช่วยให้เข้าใจมากขึ้น`;
+        const reply = await callGemini(prompt, false);
+        analyzeFollowups.push({ role: 'ai', text: reply.trim() || 'ขออภัยครับ ไม่สามารถสร้างคำตอบได้' });
+        status.textContent = '';
+      } catch (e) {
+        analyzeFollowups.push({ role: 'ai', text: `เกิดข้อผิดพลาด: ${e.message}` });
+        status.textContent = e.message;
+      }
+      renderFollowups();
+    }
+
+    function exportAnalysis() {
+      if (!currentAnalysisContext) return;
+      const now = new Date();
+      const dateStr = now.toISOString().slice(0, 10);
+      const lines = [
+        `บันทึกการแกะคำศัพท์และถาม-ตอบต่อเนื่อง (HSK 1–3)`,
+        `วันที่: ${now.toLocaleString('th-TH')}`,
+        `ประโยคต้นฉบับ: ${currentAnalysisContext.sourceText}`,
+        `คำแปลภาพรวม: ${currentAnalysisContext.translation}`,
+        `----------------------------------------`,
+        `รายการคำศัพท์:`
+      ];
+      (currentAnalysisContext.words || []).forEach(w => {
+        lines.push(`- ${w.hanzi} (${w.pinyin}) [${w.level || 'คำศัพท์ทั่วไป'}]: ${w.thai}`);
+      });
+      lines.push('');
+      lines.push(`หลักไวยากรณ์:`);
+      lines.push(currentAnalysisContext.grammar || '');
+      if (analyzeFollowups.length) {
+        lines.push('');
+        lines.push(`----------------------------------------`);
+        lines.push(`ถาม-ตอบต่อเนื่อง:`);
+        analyzeFollowups.forEach((m, i) => {
+          lines.push(`[${i + 1}] ${m.role === 'user' ? 'คุณ' : 'ครู AI'}: ${m.text}`);
+        });
+      }
+      downloadFile(`hsk-analyze-${dateStr}.txt`, lines.join('\n'), 'text/plain;charset=utf-8');
     }
 
     function normalizeItem(item) {
@@ -1178,15 +1391,7 @@ ${recent}
       const list = getVocab();
       const status = document.getElementById('backupStatus');
       const today = new Date().toISOString().slice(0, 10);
-      const blob = new Blob([JSON.stringify(list, null, 2)], { type: 'application/json;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `hsk-vocab-${today}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      downloadFile(`hsk-vocab-${today}.json`, JSON.stringify(list, null, 2), 'application/json;charset=utf-8');
       status.className = 'status-ok';
       status.textContent = `Export สำเร็จครบทั้งหมด ${list.length} คำ (ไฟล์: hsk-vocab-${today}.json)`;
     }
